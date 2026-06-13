@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026 FIFA ワールドカップ 試合日程</title>
+  <style>
+    /* ============================================================
+       基本スタイル
+       ============================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP",
+                   "Yu Gothic Medium", "游ゴシック Medium", YuGothic, "游ゴシック体",
+                   -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: #f0f2f5;
+      color: #1a1a2e;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ============================================================
+       ヘッダー
+       ============================================================ */
+    header {
+      background: linear-gradient(135deg, #1a3a6b 0%, #0d2247 100%);
+      color: #fff;
+      padding: 1.25rem 1.5rem;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    /* ============================================================
+       メインコンテンツ
+       ============================================================ */
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 2rem;
+    }
+
+    /* ============================================================
+       Date_Filter（絞り込みセクション）
+       ============================================================ */
+    .filter {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.625rem;
+      background: #fff;
+      border: 1px solid #dde3ec;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+    }
+
+    .filter label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #4a5568;
+      white-space: nowrap;
+    }
+
+    .filter input[type="date"],
+    .filter input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+      max-width: 220px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.95rem;
+      font-family: inherit;
+      border: 1px solid #c4cdd8;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: #1a1a2e;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .filter input[type="text"] {
+      cursor: text;
+    }
+
+    .filter input[type="date"]:focus,
+    .filter input[type="text"]:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    .filter button {
+      padding: 0.45rem 1.1rem;
+      font-size: 0.9rem;
+      font-family: inherit;
+      font-weight: 600;
+      background: #e5e9f0;
+      color: #4a5568;
+      border: 1px solid #c4cdd8;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+
+    .filter button:hover {
+      background: #d1d9e6;
+      border-color: #aab3c4;
+    }
+
+    .filter button:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    /* ============================================================
+       Match_List（試合一覧コンテナ）
+       ============================================================ */
+    .match-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.875rem;
+    }
+
+    /* ============================================================
+       Match_Card（試合カード）
+       ============================================================ */
+    .match-card {
+      background: #fff;
+      border: 1px solid #dde3ec;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+      transition: box-shadow 0.2s, transform 0.15s;
+    }
+
+    .match-card:hover {
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      transform: translateY(-1px);
+    }
+
+    /* ラウンドラベル */
+    .match-round {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #5a72a0;
+      background: #edf2fb;
+      border: 1px solid #c7d7f0;
+      border-radius: 4px;
+      padding: 0.15rem 0.55rem;
+      margin-bottom: 0.6rem;
+    }
+
+    /* チーム名と vs */
+    .match-teams {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 0.6rem;
+    }
+
+    .team {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      flex: 1;
+    }
+
+    .team.home {
+      text-align: right;
+    }
+
+    .team.away {
+      text-align: left;
+    }
+
+    .match-vs {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #9ba8bb;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+      text-align: center;
+      min-width: 2rem;
+    }
+
+    /* 日時・会場 */
+    .match-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.25rem 0.75rem;
+      font-size: 0.82rem;
+      color: #6b7a95;
+      border-top: 1px solid #eef1f6;
+      padding-top: 0.6rem;
+      margin-top: 0.15rem;
+    }
+
+    .match-meta time {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .match-venue {
+      flex: 1;
+      text-align: right;
+      color: #8292ab;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ============================================================
+       空状態メッセージ
+       ============================================================ */
+    .no-results {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 1rem;
+      font-size: 1rem;
+      color: #8292ab;
+      background: #fff;
+      border: 1px dashed #c4cdd8;
+      border-radius: 10px;
+    }
+
+    /* ============================================================
+       フッター
+       ============================================================ */
+    footer {
+      text-align: center;
+      padding: 1.25rem 1rem;
+      font-size: 0.8rem;
+      color: #8292ab;
+      border-top: 1px solid #dde3ec;
+      margin-top: 1rem;
+    }
+
+    /* ============================================================
+       レスポンシブレイアウト（768px 以上でマルチカラム）
+       ============================================================ */
+    @media (min-width: 768px) {
+      .match-list {
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      }
+
+      .filter {
+        flex-wrap: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>2026 FIFA ワールドカップ 試合日程</h1>
+  </header>
+  <main>
+    <section class="filter" role="search" aria-label="試合の絞り込み">
+      <label for="date-filter">日付</label>
+      <input
+        type="date"
+        id="date-filter"
+        min="2026-06-12"
+        max="2026-07-20"
+        aria-label="試合日付を選択"
+      />
+      <label for="team-filter">チーム名</label>
+      <input
+        type="text"
+        id="team-filter"
+        placeholder="例: 日本、アル…"
+        aria-label="チーム名で絞り込む"
+        autocomplete="off"
+      />
+      <button id="clear-btn" type="button" aria-label="フィルターをクリア">クリア</button>
+    </section>
+    <section class="match-list" id="match-list" aria-label="試合一覧">
+    </section>
+  </main>
+  <footer>
+    <p>2026 FIFA ワールドカップ</p>
+  </footer>
+  <script>
+    // ============================================================
+    // Match_Data: 104試合分のハードコードデータ（日付昇順）
+    // グループステージ: 72試合（12グループ × 6試合）
+    // ラウンド32: 16試合、ラウンド16: 8試合、準々決勝: 4試合
+    // 準決勝: 2試合、3位決定戦: 1試合、決勝: 1試合
+    // 出典: NBCSports 2026 FIFA World Cup Schedule
+    // 時刻は現地時間（ET）
+    // date は YYYY-MM-DD 文字列形式 (<input type="date"> の .value と直接比較可能)
+    // ============================================================
+    const MATCHES = [
+
+      // ==================== グループA ====================
+      // メキシコ、南アフリカ、韓国、チェコ
+      { id: 1, date: "2026-06-12", time: "10:00", home: "メキシコ",    away: "南アフリカ", venue: "メキシコシティ (エスタディオ・アステカ)",              round: "グループA" },
+      { id: 2, date: "2026-06-12", time: "11:00", home: "韓国",        away: "チェコ",     venue: "ロサンゼルス (SoFiスタジアム)",                        round: "グループA" },
+      { id: 3, date: "2026-06-19", time: "01:00", home: "チェコ",      away: "南アフリカ", venue: "アトランタ (メルセデス・ベンツスタジアム)",             round: "グループA" },
+      { id: 4, date: "2026-06-19", time: "10:00", home: "メキシコ",    away: "韓国",       venue: "グアダラハラ (エスタディオ・アクロン)",                round: "グループA" },
+      { id: 5, date: "2026-06-25", time: "10:00", home: "チェコ",      away: "メキシコ",   venue: "メキシコシティ (エスタディオ・アステカ)",              round: "グループA" },
+      { id: 6, date: "2026-06-25", time: "10:00", home: "南アフリカ",  away: "韓国",       venue: "モンテレイ (エスタディオ・BBVA)",                      round: "グループA" },
+
+      // ==================== グループB ====================
+      // カナダ、ボスニア・ヘルツェゴビナ、カタール、スイス
+      { id: 7, date: "2026-06-13", time: "04:00", home: "カナダ",      away: "ボスニア・ヘルツェゴビナ", venue: "トロント (BMOフィールド)",              round: "グループB" },
+      { id: 8, date: "2026-06-14", time: "04:00", home: "カタール",    away: "スイス",                   venue: "サンフランシスコ (リーバイスタジアム)",  round: "グループB" },
+      { id: 9, date: "2026-06-19", time: "04:00", home: "スイス",      away: "ボスニア・ヘルツェゴビナ", venue: "ロサンゼルス (SoFiスタジアム)",         round: "グループB" },
+      { id: 10, date: "2026-06-19", time: "07:00", home: "カナダ",      away: "カタール",                 venue: "バンクーバー (BCプレイス)",              round: "グループB" },
+      { id: 11, date: "2026-06-25", time: "04:00", home: "スイス",      away: "カナダ",                   venue: "バンクーバー (BCプレイス)",              round: "グループB" },
+      { id: 12, date: "2026-06-25", time: "04:00", home: "ボスニア・ヘルツェゴビナ", away: "カタール",   venue: "シアトル (ルーメン・フィールド)",        round: "グループB" },
+
+      // ==================== グループC ====================
+      // ブラジル、モロッコ、ハイチ、スコットランド
+      { id: 13, date: "2026-06-14", time: "07:00", home: "ブラジル",    away: "モロッコ",   venue: "ニューヨーク (メットライフスタジアム)",                 round: "グループC" },
+      { id: 14, date: "2026-06-14", time: "10:00", home: "ハイチ",      away: "スコットランド", venue: "ボストン (ジレットスタジアム)",                    round: "グループC" },
+      { id: 15, date: "2026-06-20", time: "07:00", home: "スコットランド", away: "モロッコ", venue: "ボストン (ジレットスタジアム)",                       round: "グループC" },
+      { id: 16, date: "2026-06-20", time: "10:00", home: "ブラジル",    away: "ハイチ",     venue: "フィラデルフィア (リンカーン・ファイナンシャル・フィールド)", round: "グループC" },
+      { id: 17, date: "2026-06-25", time: "07:00", home: "スコットランド", away: "ブラジル", venue: "マイアミ (ハードロックスタジアム)",                   round: "グループC" },
+      { id: 18, date: "2026-06-25", time: "07:00", home: "モロッコ",    away: "ハイチ",     venue: "アトランタ (メルセデス・ベンツスタジアム)",             round: "グループC" },
+
+      // ==================== グループD ====================
+      // アメリカ、パラグアイ、オーストラリア、トルコ
+      { id: 19, date: "2026-06-13", time: "05:00", home: "アメリカ",    away: "パラグアイ", venue: "ニューヨーク (メットライフスタジアム)",                 round: "グループD" },
+      { id: 20, date: "2026-06-13", time: "13:00", home: "オーストラリア", away: "トルコ",  venue: "バンクーバー (BCプレイス)",                            round: "グループD" },
+      { id: 21, date: "2026-06-20", time: "04:00", home: "アメリカ",    away: "オーストラリア", venue: "シアトル (ルーメン・フィールド)",                  round: "グループD" },
+      { id: 22, date: "2026-06-19", time: "13:00", home: "トルコ",      away: "パラグアイ", venue: "サンフランシスコ (リーバイスタジアム)",                round: "グループD" },
+      { id: 23, date: "2026-06-26", time: "11:00", home: "トルコ",      away: "アメリカ",   venue: "ロサンゼルス (SoFiスタジアム)",                        round: "グループD" },
+      { id: 24, date: "2026-06-26", time: "11:00", home: "パラグアイ",  away: "オーストラリア", venue: "サンフランシスコ (リーバイスタジアム)",            round: "グループD" },
+
+      // ==================== グループE ====================
+      // ドイツ、キュラソー、コートジボワール、エクアドル
+      { id: 25, date: "2026-06-15", time: "02:00", home: "ドイツ",      away: "キュラソー",       venue: "ヒューストン (NRGスタジアム)",                  round: "グループE" },
+      { id: 26, date: "2026-06-15", time: "08:00", home: "コートジボワール", away: "エクアドル",   venue: "フィラデルフィア (リンカーン・ファイナンシャル・フィールド)", round: "グループE" },
+      { id: 27, date: "2026-06-21", time: "05:00", home: "ドイツ",      away: "コートジボワール", venue: "トロント (BMOフィールド)",                      round: "グループE" },
+      { id: 28, date: "2026-06-21", time: "09:00", home: "エクアドル",  away: "キュラソー",       venue: "カンザスシティ (アローヘッドスタジアム)",        round: "グループE" },
+      { id: 29, date: "2026-06-26", time: "05:00", home: "エクアドル",  away: "ドイツ",           venue: "ニューヨーク (メットライフスタジアム)",          round: "グループE" },
+      { id: 30, date: "2026-06-26", time: "05:00", home: "キュラソー",  away: "コートジボワール", venue: "フィラデルフィア (リンカーン・ファイナンシャル・フィールド)", round: "グループE" },
+
+      // ==================== グループF ====================
+      // オランダ、日本、スウェーデン、チュニジア
+      { id: 31, date: "2026-06-15", time: "05:00", home: "オランダ",    away: "日本",       venue: "ダラス (ATTスタジアム)",                               round: "グループF" },
+      { id: 32, date: "2026-06-15", time: "11:00", home: "スウェーデン", away: "チュニジア", venue: "モンテレイ (エスタディオ・BBVA)",                     round: "グループF" },
+      { id: 33, date: "2026-06-21", time: "02:00", home: "オランダ",    away: "スウェーデン", venue: "ヒューストン (NRGスタジアム)",                       round: "グループF" },
+      { id: 34, date: "2026-06-20", time: "13:00", home: "チュニジア",  away: "日本",       venue: "モンテレイ (エスタディオ・BBVA)",                      round: "グループF" },
+      { id: 35, date: "2026-06-26", time: "08:00", home: "日本",        away: "スウェーデン", venue: "ダラス (ATTスタジアム)",                             round: "グループF" },
+      { id: 36, date: "2026-06-26", time: "08:00", home: "チュニジア",  away: "オランダ",   venue: "カンザスシティ (アローヘッドスタジアム)",              round: "グループF" },
+
+      // ==================== グループG ====================
+      // ベルギー、エジプト、イラン、ニュージーランド
+      { id: 37, date: "2026-06-16", time: "04:00", home: "ベルギー",    away: "エジプト",   venue: "シアトル (ルーメン・フィールド)",                      round: "グループG" },
+      { id: 38, date: "2026-06-16", time: "10:00", home: "イラン",      away: "ニュージーランド", venue: "ロサンゼルス (SoFiスタジアム)",                  round: "グループG" },
+      { id: 39, date: "2026-06-22", time: "04:00", home: "ベルギー",    away: "イラン",     venue: "ロサンゼルス (SoFiスタジアム)",                        round: "グループG" },
+      { id: 40, date: "2026-06-22", time: "10:00", home: "ニュージーランド", away: "エジプト", venue: "バンクーバー (BCプレイス)",                        round: "グループG" },
+      { id: 41, date: "2026-06-27", time: "12:00", home: "エジプト",    away: "イラン",     venue: "シアトル (ルーメン・フィールド)",                      round: "グループG" },
+      { id: 42, date: "2026-06-27", time: "12:00", home: "ニュージーランド", away: "ベルギー", venue: "バンクーバー (BCプレイス)",                        round: "グループG" },
+
+      // ==================== グループH ====================
+      // スペイン、カーボベルデ、サウジアラビア、ウルグアイ
+      { id: 43, date: "2026-06-16", time: "01:00", home: "スペイン",    away: "カーボベルデ",   venue: "アトランタ (メルセデス・ベンツスタジアム)",        round: "グループH" },
+      { id: 44, date: "2026-06-16", time: "07:00", home: "サウジアラビア", away: "ウルグアイ",  venue: "マイアミ (ハードロックスタジアム)",                round: "グループH" },
+      { id: 45, date: "2026-06-22", time: "01:00", home: "スペイン",    away: "サウジアラビア", venue: "アトランタ (メルセデス・ベンツスタジアム)",        round: "グループH" },
+      { id: 46, date: "2026-06-22", time: "07:00", home: "ウルグアイ",  away: "カーボベルデ",   venue: "マイアミ (ハードロックスタジアム)",                round: "グループH" },
+      { id: 47, date: "2026-06-27", time: "09:00", home: "カーボベルデ", away: "サウジアラビア", venue: "ヒューストン (NRGスタジアム)",                    round: "グループH" },
+      { id: 48, date: "2026-06-27", time: "09:00", home: "ウルグアイ",  away: "スペイン",       venue: "グアダラハラ (エスタディオ・アクロン)",            round: "グループH" },
+
+      // ==================== グループI ====================
+      // フランス、セネガル、ノルウェー、イラク
+      { id: 49, date: "2026-06-17", time: "04:00", home: "フランス",    away: "セネガル",   venue: "ニューヨーク (メットライフスタジアム)",                 round: "グループI" },
+      { id: 50, date: "2026-06-17", time: "07:00", home: "イラク",      away: "ノルウェー", venue: "ボストン (ジレットスタジアム)",                         round: "グループI" },
+      { id: 51, date: "2026-06-23", time: "06:00", home: "フランス",    away: "イラク",     venue: "フィラデルフィア (リンカーン・ファイナンシャル・フィールド)", round: "グループI" },
+      { id: 52, date: "2026-06-23", time: "09:00", home: "ノルウェー",  away: "セネガル",   venue: "ニューヨーク (メットライフスタジアム)",                 round: "グループI" },
+      { id: 53, date: "2026-06-27", time: "04:00", home: "ノルウェー",  away: "フランス",   venue: "ボストン (ジレットスタジアム)",                         round: "グループI" },
+      { id: 54, date: "2026-06-27", time: "04:00", home: "セネガル",    away: "イラク",     venue: "トロント (BMOフィールド)",                             round: "グループI" },
+
+      // ==================== グループJ ====================
+      // アルゼンチン、アルジェリア、オーストリア、ヨルダン
+      { id: 55, date: "2026-06-17", time: "10:00", home: "アルゼンチン", away: "アルジェリア", venue: "カンザスシティ (アローヘッドスタジアム)",           round: "グループJ" },
+      { id: 56, date: "2026-06-17", time: "13:00", home: "オーストリア", away: "ヨルダン",    venue: "サンフランシスコ (リーバイスタジアム)",              round: "グループJ" },
+      { id: 57, date: "2026-06-23", time: "02:00", home: "アルゼンチン", away: "オーストリア", venue: "ダラス (ATTスタジアム)",                            round: "グループJ" },
+      { id: 58, date: "2026-06-23", time: "12:00", home: "ヨルダン",    away: "アルジェリア", venue: "サンフランシスコ (リーバイスタジアム)",              round: "グループJ" },
+      { id: 59, date: "2026-06-28", time: "11:00", home: "アルジェリア", away: "オーストリア", venue: "カンザスシティ (アローヘッドスタジアム)",           round: "グループJ" },
+      { id: 60, date: "2026-06-28", time: "11:00", home: "ヨルダン",    away: "アルゼンチン", venue: "ダラス (ATTスタジアム)",                            round: "グループJ" },
+
+      // ==================== グループK ====================
+      // ポルトガル、DRコンゴ、ウズベキスタン、コロンビア
+      { id: 61, date: "2026-06-18", time: "02:00", home: "ポルトガル",  away: "DRコンゴ",   venue: "ヒューストン (NRGスタジアム)",                         round: "グループK" },
+      { id: 62, date: "2026-06-18", time: "11:00", home: "ウズベキスタン", away: "コロンビア", venue: "メキシコシティ (エスタディオ・アステカ)",           round: "グループK" },
+      { id: 63, date: "2026-06-24", time: "02:00", home: "ポルトガル",  away: "ウズベキスタン", venue: "ヒューストン (NRGスタジアム)",                    round: "グループK" },
+      { id: 64, date: "2026-06-24", time: "11:00", home: "コロンビア",  away: "DRコンゴ",   venue: "グアダラハラ (エスタディオ・アクロン)",                round: "グループK" },
+      { id: 65, date: "2026-06-28", time: "08:30", home: "コロンビア",  away: "ポルトガル", venue: "マイアミ (ハードロックスタジアム)",                    round: "グループK" },
+      { id: 66, date: "2026-06-28", time: "08:30", home: "DRコンゴ",    away: "ウズベキスタン", venue: "アトランタ (メルセデス・ベンツスタジアム)",        round: "グループK" },
+
+      // ==================== グループL ====================
+      // イングランド、クロアチア、ガーナ、パナマ
+      { id: 67, date: "2026-06-18", time: "05:00", home: "イングランド", away: "クロアチア",  venue: "ダラス (ATTスタジアム)",                            round: "グループL" },
+      { id: 68, date: "2026-06-18", time: "08:00", home: "ガーナ",      away: "パナマ",      venue: "トロント (BMOフィールド)",                          round: "グループL" },
+      { id: 69, date: "2026-06-24", time: "05:00", home: "イングランド", away: "ガーナ",      venue: "ボストン (ジレットスタジアム)",                     round: "グループL" },
+      { id: 70, date: "2026-06-24", time: "08:00", home: "パナマ",      away: "クロアチア",  venue: "トロント (BMOフィールド)",                          round: "グループL" },
+      { id: 71, date: "2026-06-28", time: "06:00", home: "パナマ",      away: "イングランド", venue: "ニューヨーク (メットライフスタジアム)",             round: "グループL" },
+      { id: 72, date: "2026-06-28", time: "06:00", home: "クロアチア",  away: "ガーナ",      venue: "フィラデルフィア (リンカーン・ファイナンシャル・フィールド)", round: "グループL" },
+
+      // ==================== ラウンド32 (16試合) ====================
+      { id: 73, date: "2026-06-29", time: "04:00", home: "グループA準優勝", away: "グループB準優勝", venue: "ロサンゼルス (SoFiスタジアム)",             round: "ラウンド32" },
+      { id: 74, date: "2026-06-30", time: "05:30", home: "グループE優勝",   away: "3位グループ",     venue: "ボストン (ジレットスタジアム)",              round: "ラウンド32" },
+      { id: 75, date: "2026-06-30", time: "02:00", home: "グループC優勝",   away: "グループF準優勝", venue: "ヒューストン (NRGスタジアム)",               round: "ラウンド32" },
+      { id: 76, date: "2026-06-30", time: "10:00", home: "グループF優勝",   away: "グループC準優勝", venue: "モンテレイ (エスタディオ・BBVA)",            round: "ラウンド32" },
+      { id: 77, date: "2026-07-01", time: "02:00", home: "グループI優勝",   away: "3位グループ",     venue: "ニューヨーク (メットライフスタジアム)",      round: "ラウンド32" },
+      { id: 78, date: "2026-07-01", time: "02:00", home: "グループE準優勝", away: "グループI準優勝", venue: "ダラス (ATTスタジアム)",                     round: "ラウンド32" },
+      { id: 79, date: "2026-07-01", time: "10:00", home: "グループA優勝",   away: "3位グループ",     venue: "メキシコシティ (エスタディオ・アステカ)",    round: "ラウンド32" },
+      { id: 80, date: "2026-07-02", time: "01:00", home: "グループL優勝",   away: "3位グループ",     venue: "アトランタ (メルセデス・ベンツスタジアム)", round: "ラウンド32" },
+      { id: 81, date: "2026-07-02", time: "09:00", home: "グループD優勝",   away: "3位グループ",     venue: "サンフランシスコ (リーバイスタジアム)",      round: "ラウンド32" },
+      { id: 82, date: "2026-07-02", time: "05:00", home: "グループG優勝",   away: "3位グループ",     venue: "シアトル (ルーメン・フィールド)",            round: "ラウンド32" },
+      { id: 83, date: "2026-07-03", time: "08:00", home: "グループK準優勝", away: "グループL準優勝", venue: "トロント (BMOフィールド)",                   round: "ラウンド32" },
+      { id: 84, date: "2026-07-03", time: "04:00", home: "グループH優勝",   away: "グループJ準優勝", venue: "ロサンゼルス (SoFiスタジアム)",              round: "ラウンド32" },
+      { id: 85, date: "2026-07-03", time: "12:00", home: "グループB優勝",   away: "3位グループ",     venue: "バンクーバー (BCプレイス)",                  round: "ラウンド32" },
+      { id: 86, date: "2026-07-04", time: "07:00", home: "グループJ優勝",   away: "グループH準優勝", venue: "マイアミ (ハードロックスタジアム)",          round: "ラウンド32" },
+      { id: 87, date: "2026-07-04", time: "10:30", home: "グループK優勝",   away: "3位グループ",     venue: "カンザスシティ (アローヘッドスタジアム)",    round: "ラウンド32" },
+      { id: 88, date: "2026-07-04", time: "03:00", home: "グループD準優勝", away: "グループG準優勝", venue: "ダラス (ATTスタジアム)",                     round: "ラウンド32" },
+
+      // ==================== ラウンド16 (8試合) ====================
+      { id: 89, date: "2026-07-05", time: "06:00", home: "R32 M74勝者", away: "R32 M77勝者", venue: "フィラデルフィア (リンカーン・ファイナンシャル・フィールド)", round: "ラウンド16" },
+      { id: 90, date: "2026-07-05", time: "02:00", home: "R32 M73勝者", away: "R32 M75勝者", venue: "ヒューストン (NRGスタジアム)",                      round: "ラウンド16" },
+      { id: 91, date: "2026-07-06", time: "05:00", home: "R32 M76勝者", away: "R32 M78勝者", venue: "ニューヨーク (メットライフスタジアム)",              round: "ラウンド16" },
+      { id: 92, date: "2026-07-06", time: "09:00", home: "R32 M79勝者", away: "R32 M80勝者", venue: "メキシコシティ (エスタディオ・アステカ)",            round: "ラウンド16" },
+      { id: 93, date: "2026-07-07", time: "04:00", home: "R32 M83勝者", away: "R32 M84勝者", venue: "ダラス (ATTスタジアム)",                            round: "ラウンド16" },
+      { id: 94, date: "2026-07-07", time: "09:00", home: "R32 M81勝者", away: "R32 M82勝者", venue: "シアトル (ルーメン・フィールド)",                    round: "ラウンド16" },
+      { id: 95, date: "2026-07-08", time: "01:00", home: "R32 M86勝者", away: "R32 M88勝者", venue: "アトランタ (メルセデス・ベンツスタジアム)",          round: "ラウンド16" },
+      { id: 96, date: "2026-07-08", time: "05:00", home: "R32 M85勝者", away: "R32 M87勝者", venue: "バンクーバー (BCプレイス)",                         round: "ラウンド16" },
+
+      // ==================== 準々決勝 (4試合) ====================
+      { id: 97, date: "2026-07-10", time: "05:00", home: "R16 M89勝者", away: "R16 M90勝者", venue: "ボストン (ジレットスタジアム)",                      round: "準々決勝" },
+      { id: 98, date: "2026-07-11", time: "04:00", home: "R16 M93勝者", away: "R16 M94勝者", venue: "ロサンゼルス (SoFiスタジアム)",                      round: "準々決勝" },
+      { id: 99, date: "2026-07-12", time: "06:00", home: "R16 M91勝者", away: "R16 M92勝者", venue: "マイアミ (ハードロックスタジアム)",                   round: "準々決勝" },
+      { id: 100, date: "2026-07-12", time: "10:00", home: "R16 M95勝者", away: "R16 M96勝者", venue: "カンザスシティ (アローヘッドスタジアム)",            round: "準々決勝" },
+
+      // ==================== 準決勝 (2試合) ====================
+      { id: 101, date: "2026-07-15", time: "04:00", home: "QF M97勝者", away: "QF M98勝者", venue: "ダラス (ATTスタジアム)",                              round: "準決勝" },
+      { id: 102, date: "2026-07-16", time: "04:00", home: "QF M99勝者", away: "QF M100勝者", venue: "アトランタ (メルセデス・ベンツスタジアム)",          round: "準決勝" },
+
+      // ==================== 3位決定戦 (1試合) ====================
+      { id: 103, date: "2026-07-19", time: "06:00", home: "SF M101敗者", away: "SF M102敗者", venue: "マイアミ (ハードロックスタジアム)",                  round: "3位決定戦" },
+
+      // ==================== 決勝 (1試合) ====================
+      { id: 104, date: "2026-07-20", time: "04:00", home: "SF M101勝者", away: "SF M102勝者", venue: "ニューヨーク (メットライフスタジアム)",              round: "決勝" },
+    ];
+
+    // ============================================================
+    // filterMatches: 日付・チーム名フィルター（純粋関数）
+    // ============================================================
+    function filterMatches(matches, date, team) {
+      let result = matches;
+      if (date !== "") {
+        result = result.filter(m => m.date === date);
+      }
+      if (team.trim() !== "") {
+        const q = team.trim();
+        result = result.filter(m =>
+          m.home.includes(q) || m.away.includes(q)
+        );
+      }
+      return result;
+    }
+
+    // ============================================================
+    // renderMatches: 試合一覧をDOMに描画
+    // ============================================================
+    function renderMatches(matches) {
+      const list = document.getElementById("match-list");
+      list.innerHTML = "";
+      if (matches.length === 0) {
+        list.innerHTML = '<p class="no-results" role="status" aria-live="polite">該当する試合はありません</p>';
+        return;
+      }
+      matches.forEach(match => {
+        const article = document.createElement("article");
+        article.className = "match-card";
+        article.setAttribute("aria-label", `${match.home} 対 ${match.away}、${match.date}`);
+        article.innerHTML = `
+          <div class="match-round">${match.round}</div>
+          <div class="match-teams">
+            <span class="team home">${match.home}</span>
+            <span class="match-vs">vs</span>
+            <span class="team away">${match.away}</span>
+          </div>
+          <div class="match-meta">
+            <time datetime="${match.date}T${match.time}">${match.date} ${match.time}</time>
+            <span class="match-venue">${match.venue}</span>
+          </div>
+        `;
+        list.appendChild(article);
+      });
+    }
+
+    // ============================================================
+    // イベントリスナー
+    // ============================================================
+    const dateFilter = document.getElementById("date-filter");
+    const teamFilter = document.getElementById("team-filter");
+    const clearBtn = document.getElementById("clear-btn");
+
+    function applyFilters() {
+      renderMatches(filterMatches(MATCHES, dateFilter.value, teamFilter.value));
+    }
+
+    dateFilter.addEventListener("change", applyFilters);
+    teamFilter.addEventListener("input", applyFilters);
+
+    clearBtn.addEventListener("click", () => {
+      dateFilter.value = "";
+      teamFilter.value = "";
+      renderMatches(MATCHES);
+    });
+
+    // 初期表示
+    renderMatches(MATCHES);
+  </script>
+</body>
+</html>
